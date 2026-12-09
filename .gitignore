@@ -1,0 +1,31 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# Go
+backend-go/bin/
+backend-go/coverage.out
+backend-go/*.test
+
+# Python
+agent-py/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node
+web/node_modules/
+web/dist/
+web/.vite/
+
+# logs
+docs/logs/*.tmp
