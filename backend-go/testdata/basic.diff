@@ -1,0 +1,8 @@
+diff --git a/config.ini b/config.ini
+--- a/config.ini
++++ b/config.ini
+@@ -1,2 +1,3 @@
+ name = "demo"
+-debug = false
++debug = true
++port = 8080

@@ -38,3 +38,11 @@ make ps
 make logs
 make down
 ```
+
+## diffstat
+
+统计一个 diff 的文件数与增删行：
+
+    cd backend-go
+    go run ./cmd/diffstat /path/to/change.diff
+    git diff | go run ./cmd/diffstat
