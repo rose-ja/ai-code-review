@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -10,45 +9,25 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/rose-ja/ai-code-review/backend-go/internal/config"
+	"github.com/rose-ja/ai-code-review/backend-go/internal/logging"
+	"github.com/rose-ja/ai-code-review/backend-go/internal/router"
 )
 
-const version = "0.1.0"
-
 func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
-	}))
-	slog.SetDefault(logger)
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]any{
-			"status":  "ok",
-			"service": "backend-go",
-			"version": version,
-			"time":    time.Now().UTC().Format(time.RFC3339),
-		})
-	})
-
-	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
-		commit := os.Getenv("GIT_COMMIT")
-		if commit == "" {
-			commit = "unknown"
-		}
-		writeJSON(w, http.StatusOK, map[string]string{
-			"version": version,
-			"commit":  commit,
-		})
-	})
-
-	addr := os.Getenv("HTTP_ADDR")
-	if addr == "" {
-		addr = ":8080"
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("load config failed", "error", err)
+		os.Exit(1)
 	}
 
+	log := logging.New(cfg.LogLevel, cfg.Env)
+	slog.SetDefault(log)
+
 	srv := &http.Server{
-		Addr:              addr,
-		Handler:           mux,
+		Addr:              cfg.HTTPAddr,
+		Handler:           router.New(cfg, log),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -60,31 +39,25 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		logger.Info("server starting", "addr", addr, "version", version)
+		log.Info("server starting", "addr", cfg.HTTPAddr, "env", cfg.Env)
 		errCh <- srv.ListenAndServe()
 	}()
 
 	select {
 	case <-ctx.Done():
-		logger.Info("shutdown signal received")
+		log.Info("shutdown signal received")
 	case err := <-errCh:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("server failed", "error", err)
+			log.Error("server failed", "error", err)
 			os.Exit(1)
 		}
 	}
 
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Error("graceful shutdown failed", "error", err)
+		log.Error("graceful shutdown failed", "error", err)
 		os.Exit(1)
 	}
-	logger.Info("server stopped")
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	log.Info("server stopped")
 }

@@ -48,3 +48,15 @@ logs: ## 查看基础设施日志
 .PHONY: check
 check: backend-fmt backend-test ## 提交前检查
 	cd web && pnpm build
+
+.PHONY: backend-build
+backend-build: ## 编译并注入版本信息
+	cd backend-go && CGO_ENABLED=0 go build -trimpath \
+		-ldflags "-s -w \
+		-X github.com/rose-ja/ai-code-review/backend-go/internal/buildinfo.Version=v0.2.0 \
+		-X github.com/rose-ja/ai-code-review/backend-go/internal/buildinfo.Commit=$(shell git rev-parse --short HEAD)" \
+		-o bin/server ./cmd/server
+
+.PHONY: backend-lint
+backend-lint: ## 需要先安装 golangci-lint
+	cd backend-go && golangci-lint run ./...
