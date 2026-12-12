@@ -99,7 +99,7 @@ func Parse(r io.Reader) (Stats, error) {
 		return Stats{}, fmt.Errorf("scan diff: %w", err)
 	}
 	flush()
-	
+
 	sort.Slice(stats.Files, func(i, j int) bool {
 		return stats.Files[i].Path < stats.Files[j].Path
 	})

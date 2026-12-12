@@ -24,9 +24,9 @@ func NewMemoryProjectRepository() *MemoryProjectRepository {
 
 func (r *MemoryProjectRepository) List(ctx context.Context) ([]model.Project, error) {
 	if err := ctx.Err(); err != nil {
-        return nil, err
-    }
+		return nil, err
+	}
 	out := make([]model.Project, len(r.items))
-    copy(out, r.items)
-    return out, nil
+	copy(out, r.items)
+	return out, nil
 }

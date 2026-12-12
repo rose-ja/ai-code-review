@@ -21,25 +21,25 @@ func NewProjectService(repo repository.ProjectRepository) *ProjectService {
 
 func (s *ProjectService) List(ctx context.Context, status string) ([]model.Project, error) {
 	switch status {
-    case "", "active", "archived":
-    default:
-        return nil, fmt.Errorf("%w: %q", ErrInvalidStatus, status)
-    }
+	case "", "active", "archived":
+	default:
+		return nil, fmt.Errorf("%w: %q", ErrInvalidStatus, status)
+	}
 
 	items, err := s.repo.List(ctx)
-    if err != nil {
-        return nil, err
-    }
+	if err != nil {
+		return nil, err
+	}
 
 	if status == "" {
-        return items, nil
-    }
+		return items, nil
+	}
 
 	filtered := make([]model.Project, 0, len(items))
-    for _, item := range items {
-        if item.Status == status {
-            filtered = append(filtered, item)
-        }
-    }
-    return filtered, nil
+	for _, item := range items {
+		if item.Status == status {
+			filtered = append(filtered, item)
+		}
+	}
+	return filtered, nil
 }
